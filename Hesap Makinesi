@@ -1,0 +1,114 @@
+import tkinter as tk
+
+# ------------------ İşlevler ------------------ #
+def click(button_text):
+    current = entry.get()
+    entry.delete(0, tk.END)
+    entry.insert(0, current + button_text)
+
+def clear():
+    entry.delete(0, tk.END)
+
+def calculate():
+    try:
+        expr = entry.get().replace("%", "/100")  # % işaretini yüzdeye çevir
+        result = str(eval(expr))
+        entry.delete(0, tk.END)
+        entry.insert(0, result)
+        add_history(entry_text + " = " + result)
+    except ZeroDivisionError:
+        entry.delete(0, tk.END)
+        entry.insert(0, "Sıfıra Bölme!")
+    except:
+        entry.delete(0, tk.END)
+        entry.insert(0, "Hata")
+
+def toggle_theme():
+    global dark_mode
+    dark_mode = not dark_mode
+    apply_theme()
+
+def apply_theme():
+    if dark_mode:
+        root.config(bg="#2C3E50")
+        entry.config(bg="#ECF0F1", fg="#2C3E50")
+        history_listbox.config(bg="#34495E", fg="white")
+        for btn, color in button_objects:
+            btn.config(bg=color, fg="white", activebackground="#1ABC9C")
+        clear_btn.config(bg="#C0392B", fg="white", activebackground="#E74C3C")
+        theme_btn.config(bg="#8E44AD", fg="white", activebackground="#9B59B6")
+    else:
+        root.config(bg="#F4F6F7")
+        entry.config(bg="white", fg="black")
+        history_listbox.config(bg="white", fg="black")
+        for btn, color in button_objects:
+            btn.config(bg=color, fg="black", activebackground="#AED6F1")
+        clear_btn.config(bg="#E74C3C", fg="white", activebackground="#F1948A")
+        theme_btn.config(bg="#7D3C98", fg="white", activebackground="#BB8FCE")
+
+def add_history(item):
+    history.append(item)
+    if len(history) > 5:  # Sadece son 5 kaydı tut
+        history.pop(0)
+    update_history_listbox()
+
+def update_history_listbox():
+    history_listbox.delete(0, tk.END)
+    for h in history:
+        history_listbox.insert(tk.END, h)
+
+def use_history(event):
+    selection = history_listbox.curselection()
+    if selection:
+        entry.delete(0, tk.END)
+        entry.insert(0, history_listbox.get(selection[0]).split(" = ")[0])
+
+# ------------------ Pencere ------------------ #
+root = tk.Tk()
+root.title("Hesap Makinesi")
+
+entry_text = ""
+entry = tk.Entry(root, width=20, font=("Arial", 20), borderwidth=5, relief="flat", justify="right")
+entry.grid(row=0, column=0, columnspan=4, pady=10)
+
+# History panel
+history = []
+history_listbox = tk.Listbox(root, height=5, font=("Arial", 12))
+history_listbox.grid(row=1, column=4, rowspan=6, padx=(10,0), sticky="ns")
+history_listbox.bind("<Double-Button-1>", use_history)
+
+# Butonlar
+buttons = [
+    ("7", 2, 0, "#34495E"), ("8", 2, 1, "#34495E"), ("9", 2, 2, "#34495E"), ("/", 2, 3, "#E67E22"),
+    ("4", 3, 0, "#34495E"), ("5", 3, 1, "#34495E"), ("6", 3, 2, "#34495E"), ("*", 3, 3, "#E67E22"),
+    ("1", 4, 0, "#34495E"), ("2", 4, 1, "#34495E"), ("3", 4, 2, "#34495E"), ("-", 4, 3, "#E67E22"),
+    ("0", 5, 0, "#34495E"), (".", 5, 1, "#34495E"), ("%", 5, 2, "#2980B9"), ("+", 5, 3, "#E67E22"),
+    ("=", 6, 0, "#27AE60"),
+]
+
+button_objects = []
+for (text, row, col, color) in buttons:
+    if text == "=":
+        action = calculate
+    else:
+        action = lambda x=text: click(x)
+    btn = tk.Button(root, text=text, width=5, height=2, font=("Arial", 16, "bold"),
+                    bg=color, fg="white", relief="flat", command=action)
+    btn.grid(row=row, column=col, padx=5, pady=5)
+    button_objects.append((btn, color))
+
+# Temizle butonu
+clear_btn = tk.Button(root, text="C", width=5, height=2, font=("Arial", 16, "bold"), command=clear)
+clear_btn.grid(row=6, column=1, padx=5, pady=5)
+button_objects.append((clear_btn, "#C0392B"))
+
+# Tema değiştirme butonu
+theme_btn = tk.Button(root, text="💡", width=5, height=2, font=("Arial", 16, "bold"), command=toggle_theme)
+theme_btn.grid(row=6, column=2, padx=5, pady=5)
+button_objects.append((theme_btn, "#8E44AD"))
+
+# Başlangıç teması
+dark_mode = True
+apply_theme()
+
+root.mainloop() 
